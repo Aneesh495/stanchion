@@ -11,7 +11,6 @@ import time
 
 def run_tests():
     repo_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    stanchion_bin = os.path.join(repo_dir, "bin", "stanchion")
     berry_bin = os.path.join(repo_dir, "bin", "berry")
 
     module_paths = "lib:core:hal:ocpp:energy:policy:station:diag:sim:protocols:tests"
@@ -19,8 +18,8 @@ def run_tests():
 
     tests_dir = os.path.join(repo_dir, "tests")
     if not os.path.isdir(tests_dir):
-        print("No tests directory found.")
-        sys.exit(0)
+        print("No tests directory found.", file=sys.stderr)
+        sys.exit(1)
 
     test_files = sorted([
         f for f in os.listdir(tests_dir)
@@ -28,8 +27,8 @@ def run_tests():
     ])
 
     if not test_files:
-        print("No test files found under tests/.")
-        sys.exit(0)
+        print("No test files found under tests/.", file=sys.stderr)
+        sys.exit(1)
 
     print(f"============================================================")
     print(f"Running Stanchion Test Suites with {os.path.basename(berry_bin)}")
