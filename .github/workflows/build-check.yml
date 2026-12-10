@@ -1,0 +1,36 @@
+name: Berry tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  berry-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the non-interactive Berry interpreter
+        run: |
+          make -C vendor/berry -j2 CFLAGS='-Wall -Wextra -std=c99 -O2' LIBS='-lm -ldl'
+          mkdir -p bin
+          cp vendor/berry/berry bin/berry
+      - name: Run the Berry suites
+        run: make -j2 test
+      - name: Reject an empty test suite
+        run: |
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          mkdir -p "$dir/scripts" "$dir/tests"
+          cp scripts/run_tests.py "$dir/scripts/"
+          status=0
+          python3 "$dir/scripts/run_tests.py" || status=$?
+          test "$status" -eq 1
+          rmdir "$dir/tests"
+          status=0
+          python3 "$dir/scripts/run_tests.py" || status=$?
+          test "$status" -eq 1
