@@ -14,13 +14,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build the non-interactive Berry interpreter
-        run: |
-          make -C vendor/berry -j2 CFLAGS='-Wall -Wextra -std=c99 -O2' LIBS='-lm -ldl'
-          mkdir -p bin
-          cp vendor/berry/berry bin/berry
-      - name: Run the Berry suites
+      - name: Build and run the Berry suites from a clean checkout
         run: make -j2 test
+      - name: Verify the interpreter has no readline dependency
+        run: |
+          ldd bin/berry > berry-dependencies.txt
+          if grep -qi readline berry-dependencies.txt; then
+            cat berry-dependencies.txt
+            exit 1
+          fi
       - name: Reject an empty test suite
         run: |
           dir="$(mktemp -d)"
