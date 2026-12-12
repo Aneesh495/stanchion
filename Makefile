@@ -9,6 +9,13 @@ BERRY_DIR = vendor/berry
 BIN_DIR = bin
 BUILD_DIR = build
 
+# The bundled interpreter runs scripts, not a line-editing REPL.
+BERRY_CFLAGS ?= -Wall -Wextra -std=c99 -O2
+BERRY_LIBS ?= -lm
+ifeq ($(shell uname -s),Linux)
+    BERRY_LIBS += -ldl
+endif
+
 BERRY_BIN = $(BIN_DIR)/berry
 STANCHION_BIN = $(BIN_DIR)/stanchion
 
@@ -25,7 +32,7 @@ $(BIN_DIR):
 
 $(BERRY_BIN): $(BIN_DIR)
 	@echo "[Building Berry interpreter...]"
-	@$(MAKE) -C $(BERRY_DIR)
+	@$(MAKE) -C $(BERRY_DIR) CFLAGS="$(BERRY_CFLAGS)" LIBS="$(BERRY_LIBS)"
 	@cp $(BERRY_DIR)/berry $(BERRY_BIN)
 	@echo "[Berry binary built: $(BERRY_BIN)]"
 
