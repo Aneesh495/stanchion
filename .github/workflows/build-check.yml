@@ -16,6 +16,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and run the Berry suites from a clean checkout
         run: make -j2 test
+      - name: Rebuild after an interpreter source change
+        run: |
+          sleep 1
+          touch vendor/berry/src/be_baselib.c
+          for target in bin/berry bin/stanchion; do
+            status=0
+            make -q "$target" || status=$?
+            test "$status" -eq 1
+          done
+          make -j2 test
+          make -q bin/berry bin/stanchion
       - name: Verify the interpreter has no readline dependency
         run: |
           ldd bin/berry > berry-dependencies.txt

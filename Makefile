@@ -21,7 +21,10 @@ STANCHION_BIN = $(BIN_DIR)/stanchion
 
 BERRY_SRCS = $(wildcard $(BERRY_DIR)/src/*.c)
 BERRY_DEFAULT_SRCS = $(BERRY_DIR)/default/be_modtab.c $(BERRY_DIR)/default/be_port.c
+BERRY_HEADERS = $(wildcard $(BERRY_DIR)/src/*.h $(BERRY_DIR)/default/*.h)
+BERRY_BUILD_INPUTS = $(BERRY_SRCS) $(BERRY_HEADERS) $(wildcard $(BERRY_DIR)/default/*.c) $(BERRY_DIR)/Makefile
 HOST_SRCS = src/stanchion_host.c
+HOST_HEADERS = $(wildcard include/*.h)
 
 .PHONY: all clean test check run
 
@@ -30,13 +33,13 @@ all: $(BERRY_BIN) $(STANCHION_BIN)
 $(BIN_DIR):
 	mkdir -p $(BIN_DIR)
 
-$(BERRY_BIN): $(BIN_DIR)
+$(BERRY_BIN): $(BERRY_BUILD_INPUTS) | $(BIN_DIR)
 	@echo "[Building Berry interpreter...]"
 	@$(MAKE) -C $(BERRY_DIR) CFLAGS="$(BERRY_CFLAGS)" LIBS="$(BERRY_LIBS)"
 	@cp $(BERRY_DIR)/berry $(BERRY_BIN)
 	@echo "[Berry binary built: $(BERRY_BIN)]"
 
-$(STANCHION_BIN): $(BIN_DIR) $(HOST_SRCS) $(BERRY_SRCS) $(BERRY_DEFAULT_SRCS)
+$(STANCHION_BIN): $(HOST_SRCS) $(HOST_HEADERS) $(BERRY_SRCS) $(BERRY_DEFAULT_SRCS) $(BERRY_HEADERS) | $(BIN_DIR)
 	@echo "[Compiling Stanchion native host...]"
 	@$(CC) $(CFLAGS) $(HOST_SRCS) $(BERRY_SRCS) $(BERRY_DEFAULT_SRCS) $(LDFLAGS) -o $(STANCHION_BIN)
 	@echo "[Stanchion binary built: $(STANCHION_BIN)]"
