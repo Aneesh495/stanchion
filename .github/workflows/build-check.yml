@@ -34,6 +34,8 @@ jobs:
             cat berry-dependencies.txt
             exit 1
           fi
+      - name: Bound the runtime of each Berry suite
+        run: python3 scripts/test_run_tests.py
       - name: Reject an empty test suite
         run: |
           dir="$(mktemp -d)"
