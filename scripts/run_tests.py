@@ -4,12 +4,14 @@ Stanchion Test Suite Runner
 Discovers and executes Berry test scripts under tests/
 """
 
+import argparse
+import math
 import os
 import sys
 import subprocess
 import time
 
-def run_tests():
+def run_tests(timeout):
     repo_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     berry_bin = os.path.join(repo_dir, "bin", "berry")
 
@@ -42,7 +44,13 @@ def run_tests():
     for idx, tf in enumerate(test_files, 1):
         tpath = os.path.join(tests_dir, tf)
         t_start = time.time()
-        res = subprocess.run(runner_cmd + [tpath], capture_output=True, text=True, cwd=repo_dir)
+        try:
+            res = subprocess.run(runner_cmd + [tpath], capture_output=True, text=True,
+                                 cwd=repo_dir, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            failed += 1
+            print(f"{tf} timed out after {timeout:g} s", file=sys.stderr)
+            continue
         elapsed = (time.time() - t_start) * 1000.0
 
         if res.returncode == 0:
@@ -67,4 +75,9 @@ def run_tests():
         print("All test suites passed successfully.")
 
 if __name__ == "__main__":
-    run_tests()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--timeout", type=float, default=30, help="seconds per suite (default: 30)")
+    options = parser.parse_args()
+    if not math.isfinite(options.timeout) or options.timeout <= 0:
+        parser.error("--timeout must be finite and positive")
+    run_tests(options.timeout)

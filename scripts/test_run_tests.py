@@ -1,0 +1,33 @@
+"""Exercise timeout handling through the Berry suite runner."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase, main
+import shutil
+import subprocess
+import sys
+
+class SuiteRunnerTest(TestCase):
+    def test_timed_out_suite_fails_but_remaining_suites_run(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("bin", "scripts", "tests"):
+                (root / name).mkdir()
+            runner = root / "scripts" / "run_tests.py"
+            shutil.copyfile(Path(__file__).with_name("run_tests.py"), runner)
+            for name in ("test_a.be", "test_b.be"):
+                (root / "tests" / name).touch()
+            berry = root / "bin" / "berry"
+            berry.write_text(
+                "#!/bin/sh\ncase \"$3\" in */test_a.be) exec sleep 2;; esac\n"
+                "touch second-suite-ran\n", encoding="utf-8")
+            berry.chmod(0o700)
+            result = subprocess.run([sys.executable, str(runner), "--timeout", "0.1"],
+                                    cwd=tmp, text=True, capture_output=True, timeout=8)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("test_a.be timed out", result.stderr)
+            self.assertIn("1 passed, 1 failed", result.stdout)
+            self.assertTrue((root / "second-suite-ran").exists())
+
+
+if __name__ == "__main__":
+    main()
