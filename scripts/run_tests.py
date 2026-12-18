@@ -46,7 +46,7 @@ def run_tests(timeout):
         t_start = time.time()
         try:
             res = subprocess.run(runner_cmd + [tpath], capture_output=True, text=True,
-                                 cwd=repo_dir, timeout=timeout)
+                                 cwd=repo_dir, timeout=timeout, encoding="utf-8", errors="replace")
         except subprocess.TimeoutExpired:
             failed += 1
             print(f"{tf} timed out after {timeout:g} s", file=sys.stderr)
