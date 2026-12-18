@@ -28,6 +28,30 @@ class SuiteRunnerTest(TestCase):
             self.assertIn("1 passed, 1 failed", result.stdout)
             self.assertTrue((root / "second-suite-ran").exists())
 
+    def test_non_utf8_failure_output_does_not_abort_the_remaining_suites(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("bin", "scripts", "tests"):
+                (root / name).mkdir()
+            runner = root / "scripts" / "run_tests.py"
+            shutil.copyfile(Path(__file__).with_name("run_tests.py"), runner)
+            for name in ("test_a.be", "test_b.be"):
+                (root / "tests" / name).touch()
+            berry = root / "bin" / "berry"
+            berry.write_text(
+                "#!/bin/sh\n"
+                "case \"$3\" in */test_a.be) printf 'diagnostic: \\377\\n' >&2; exit 7;; esac\n"
+                "touch second-suite-ran\n", encoding="utf-8",
+            )
+            berry.chmod(0o700)
+            result = subprocess.run([sys.executable, str(runner)],
+                                    cwd=tmp, text=True, capture_output=True, timeout=8)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertTrue((root / "second-suite-ran").exists(), result.stderr)
+            self.assertIn("diagnostic:", result.stdout)
+            self.assertIn("1 passed, 1 failed", result.stdout)
+            self.assertNotIn("Traceback", result.stderr)
+
 
 if __name__ == "__main__":
     main()
