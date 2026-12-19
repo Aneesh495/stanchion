@@ -47,9 +47,14 @@ def run_tests(timeout):
         try:
             res = subprocess.run(runner_cmd + [tpath], capture_output=True, text=True,
                                  cwd=repo_dir, timeout=timeout, encoding="utf-8", errors="replace")
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as error:
             failed += 1
             print(f"{tf} timed out after {timeout:g} s", file=sys.stderr)
+            for stream, partial in (("STDOUT", error.stdout), ("STDERR", error.stderr)):
+                if partial:
+                    if isinstance(partial, bytes):
+                        partial = partial.decode("utf-8", errors="replace")
+                    print(f"--- PARTIAL {stream} ---\n{partial}", file=sys.stderr)
             continue
         elapsed = (time.time() - t_start) * 1000.0
 
