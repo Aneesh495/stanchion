@@ -52,6 +52,27 @@ class SuiteRunnerTest(TestCase):
             self.assertIn("1 passed, 1 failed", result.stdout)
             self.assertNotIn("Traceback", result.stderr)
 
+    def test_reports_partial_diagnostics_when_a_suite_times_out(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("bin", "scripts", "tests"):
+                (root / name).mkdir()
+            runner = root / "scripts" / "run_tests.py"
+            shutil.copyfile(Path(__file__).with_name("run_tests.py"), runner)
+            (root / "tests" / "test_one.be").touch()
+            berry = root / "bin" / "berry"
+            berry.write_text(
+                "#!/bin/sh\nprintf 'checkpoint on stdout\\n'\n"
+                "printf 'diagnostic: \\377\\n' >&2\nexec sleep 4\n", encoding="utf-8")
+            berry.chmod(0o700)
+            result = subprocess.run([sys.executable, str(runner), "--timeout", "0.2"],
+                                    cwd=tmp, text=True, capture_output=True, timeout=8)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("test_one.be timed out", result.stderr)
+            self.assertIn("checkpoint on stdout", result.stderr)
+            self.assertIn("diagnostic:", result.stderr)
+            self.assertIn("0 passed, 1 failed", result.stdout)
+
 
 if __name__ == "__main__":
     main()
