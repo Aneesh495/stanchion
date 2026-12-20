@@ -7,6 +7,21 @@ import subprocess
 import sys
 
 class SuiteRunnerTest(TestCase):
+    def test_missing_berry_binary_has_an_actionable_diagnostic(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("scripts", "tests"):
+                (root / name).mkdir()
+            runner = root / "scripts" / "run_tests.py"
+            shutil.copyfile(Path(__file__).with_name("run_tests.py"), runner)
+            (root / "tests" / "test_one.be").touch()
+            result = subprocess.run([sys.executable, str(runner)],
+                                    cwd=tmp, text=True, capture_output=True, timeout=8)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("Could not start Berry", result.stderr)
+            self.assertIn("make all", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
     def test_timed_out_suite_fails_but_remaining_suites_run(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

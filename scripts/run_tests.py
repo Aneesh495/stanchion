@@ -56,6 +56,10 @@ def run_tests(timeout):
                         partial = partial.decode("utf-8", errors="replace")
                     print(f"--- PARTIAL {stream} ---\n{partial}", file=sys.stderr)
             continue
+        except OSError as error:
+            print(f"Could not start Berry at {berry_bin}: {error}. Run 'make all' and retry.",
+                  file=sys.stderr)
+            sys.exit(1)
         elapsed = (time.time() - t_start) * 1000.0
 
         if res.returncode == 0:
