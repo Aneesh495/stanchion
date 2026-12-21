@@ -7,6 +7,20 @@ import subprocess
 import sys
 
 class SuiteRunnerTest(TestCase):
+    def test_suite_directory_is_not_a_test_file(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("scripts", "tests"):
+                (root / name).mkdir()
+            runner = root / "scripts" / "run_tests.py"
+            shutil.copyfile(Path(__file__).with_name("run_tests.py"), runner)
+            (root / "tests" / "test_directory.be").mkdir()
+            result = subprocess.run([sys.executable, str(runner)],
+                                    cwd=tmp, text=True, capture_output=True, timeout=8)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("No test files found", result.stderr)
+            self.assertNotIn("Could not start Berry", result.stderr)
+
     def test_missing_berry_binary_has_an_actionable_diagnostic(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
