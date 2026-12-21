@@ -26,6 +26,7 @@ def run_tests(timeout):
     test_files = sorted([
         f for f in os.listdir(tests_dir)
         if f.startswith("test_") and f.endswith(".be") and f != "test_all.be"
+        and os.path.isfile(os.path.join(tests_dir, f))
     ])
 
     if not test_files:
