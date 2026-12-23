@@ -52,6 +52,7 @@ check:
 	@echo "[Checking em-dash constraints...]"
 	@python3 scripts/verify_no_em_dash.py
 	@echo "[Checking lines of code...]"
+	@python3 -m unittest discover -s scripts -p test_check_loc.py
 	@python3 scripts/check_loc.py
 
 run: all
