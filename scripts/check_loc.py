@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import os
 import sys
+import stat
 
 def count_lines(root_dir):
     stats = {}
@@ -22,7 +23,14 @@ def count_lines(root_dir):
                 continue
             fpath = os.path.join(root, fname)
             try:
-                with open(fpath, "r", encoding="utf-8", errors="ignore") as f:
+                # Exclude links, FIFOs and devices; nonblocking open also
+                # avoids hanging if the path is replaced after lstat.
+                if not stat.S_ISREG(os.lstat(fpath).st_mode):
+                    continue
+                fd = os.open(fpath, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0))
+                with os.fdopen(fd, "r", encoding="utf-8", errors="ignore") as f:
+                    if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+                        continue
                     lines = sum(1 for line in f if line.strip())
                 stats[ext] = stats.get(ext, 0) + lines
             except Exception:
