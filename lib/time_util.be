@@ -45,12 +45,14 @@ class TimeUtil
 
         # Days since 1970-01-01
         var days = 0
-        for y : 1970 .. (year - 1)
-            if TimeUtil.is_leap_year(y)
-                days = days + 366
-            else
-                days = days + 365
-            end
+        var y = 1970
+        while y < year
+            days = days + (TimeUtil.is_leap_year(y) ? 366 : 365)
+            y = y + 1
+        end
+        while y > year
+            y = y - 1
+            days = days - (TimeUtil.is_leap_year(y) ? 366 : 365)
         end
 
         for m : 1 .. (month - 1)
